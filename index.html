@@ -128,12 +128,13 @@
   /* читалка */
   #reader { position:fixed; inset:0; z-index:100; background:var(--bg); display:none; flex-direction:column; }
   #reader.open { display:flex; }
-  .rbar { display:flex; align-items:center; gap:8px; padding:10px 14px; border-bottom:1px solid var(--border); background:var(--card); }
-  .rbar .rt { flex:1; min-width:0; font-family:Georgia,serif; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .rbar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:10px 14px; border-bottom:1px solid var(--border); background:var(--card); }
+  .rbar .rt { flex:1 1 140px; min-width:0; font-family:Georgia,serif; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .rbar button,.rbar a { border:1px solid var(--border); background:var(--bg); color:var(--text); border-radius:10px; padding:6px 10px; cursor:pointer; text-decoration:none; font-size:14px; }
-  #rBody { flex:1; overflow:auto; --rfs:19px; }
+  #reader { --rbg:#fff; --rfg:#222; --rff:Georgia,"Times New Roman",serif; --rw:760px; --rfs:19px; }
+  #rBody { flex:1; overflow:auto; background:var(--rbg); color:var(--rfg); }
   #rBody iframe { width:100%; height:100%; border:0; background:#fff; }
-  .rtext { max-width:720px; margin:0 auto; padding:28px 20px 80px; font-family:Georgia,"Times New Roman",serif; font-size:var(--rfs); line-height:1.75; }
+  .rtext { max-width:var(--rw); margin:0 auto; padding:28px 20px 80px; font-family:var(--rff); font-size:var(--rfs); line-height:1.75; color:var(--rfg); }
   .rtext p { margin:0 0 1em; }
   .rhtml img { max-width:100%; height:auto; }
   #toast { position:fixed; left:50%; bottom:28px; transform:translateX(-50%) translateY(20px); opacity:0; pointer-events:none; z-index:200;
@@ -149,6 +150,28 @@
   .more { display:block; margin:16px auto 0; padding:10px 22px; border-radius:12px; cursor:pointer; font-size:15px; font-weight:600; border:1px solid var(--border); background:var(--card); color:var(--text); }
   .f.tog.on { background:#2e9e5b; border-color:#2e9e5b; }
   .stat .book, .stat .feature, .stat .authorcard { animation:none; }
+  .mic { flex:none; width:48px; border:0; border-radius:12px; cursor:pointer; font-size:20px; background:var(--bg); color:var(--text); }
+  .mic[hidden] { display:none; }
+  .mic.on { background:#e0245e; color:#fff; animation:pulse 1.1s infinite; }
+  @keyframes pulse { 0%{box-shadow:0 0 0 0 rgba(224,36,94,.55)} 100%{box-shadow:0 0 0 14px rgba(224,36,94,0)} }
+  .worknote b { color:var(--accent); }
+  .rbar button.on, #rPanel button.on { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .rtext p.speak { background:rgba(224,164,88,.3); border-radius:6px; }
+  .rtext a { color:var(--accent); }
+  #rPanel { position:absolute; top:58px; right:10px; z-index:5; background:var(--card); border:1px solid var(--border); border-radius:14px; padding:10px 14px; box-shadow:var(--shadow); max-width:calc(100vw - 20px); }
+  #rPanel[hidden] { display:none; }
+  .prow { display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin:6px 0; }
+  .prow > span { width:76px; color:var(--muted); font-size:13px; }
+  #rPanel button { border:1px solid var(--border); background:var(--bg); color:var(--text); border-radius:10px; padding:6px 10px; cursor:pointer; font-size:14px; }
+  details.dl { position:relative; display:inline-block; }
+  details.dl summary { list-style:none; cursor:pointer; }
+  details.dl summary::-webkit-details-marker { display:none; }
+  .rbar details.dl summary { border:1px solid var(--border); background:var(--bg); color:var(--text); border-radius:10px; padding:6px 10px; font-size:14px; }
+  .dlmenu { position:absolute; z-index:6; top:100%; left:0; margin-top:6px; min-width:220px; background:var(--card); border:1px solid var(--border); border-radius:12px; box-shadow:var(--shadow); padding:6px; display:flex; flex-direction:column; }
+  .rbar .dlmenu { left:auto; right:0; }
+  .dlmenu a, .rbar .dlmenu a { padding:8px 10px; border:0; background:none; border-radius:8px; color:var(--text); text-decoration:none; font-size:14px; }
+  .dlmenu a:hover { background:var(--bg); }
+  .worknote .acts { margin-top:12px; }
 </style>
 </head>
 <body>
@@ -166,7 +189,8 @@
     <h1>Найдите любую открытую книгу</h1>
     <p class="lead">Один поиск сразу по нескольким библиотекам: классика и современные открытые книги. Читайте онлайн, скачивайте, делитесь.</p>
     <div class="search">
-      <input id="q" type="search" placeholder="Название книги или автор…" autocomplete="off">
+      <input id="q" type="search" placeholder="Название, автор или о чём книга…" autocomplete="off">
+      <button class="mic" id="mic" title="Голосовой поиск" aria-label="Голосовой поиск">🎤</button>
       <button class="go" id="go">Найти книгу</button>
     </div>
     <div class="selects"><select id="lang"></select><select id="genre"></select><select id="era"></select></div>
@@ -181,6 +205,9 @@
   </a>
   <section id="home">
     <div id="dayBox"></div>
+    <div id="contBox"></div>
+    <div id="popBox"></div>
+    <div id="weekBox"></div>
     <h2>Жанры <small>нажмите, чтобы посмотреть книги</small></h2>
     <div class="tiles" id="tiles"></div>
   </section>
@@ -197,10 +224,21 @@
 <div id="reader">
   <div class="rbar">
     <div class="rt" id="rTitle"></div>
-    <button id="rMinus">A−</button><button id="rPlus">A+</button>
-    <button id="rShare">🔗</button>
+    <button id="rListen" title="Слушать книгу">🔊</button>
+    <button id="rSet" title="Настройки чтения">Aa</button>
+    <button id="rMark" title="Поставить закладку">🔖</button>
+    <button id="rGo" title="Перейти к закладке" hidden>↩</button>
+    <span id="rDl"></span>
+    <button id="rShare" title="Поделиться">🔗</button>
     <a id="rOpen" target="_blank" rel="noopener">Источник ↗</a>
-    <button id="rClose">✕</button>
+    <button id="rClose" title="Закрыть">✕</button>
+  </div>
+  <div id="rPanel" hidden>
+    <div class="prow"><span>Фон</span><button data-th="light">Светлый</button><button data-th="sepia">Сепия</button><button data-th="dark">Тёмный</button></div>
+    <div class="prow"><span>Шрифт</span><button data-ff="serif">С засечками</button><button data-ff="sans">Без засечек</button></div>
+    <div class="prow"><span>Ширина</span><button data-w="620">Узко</button><button data-w="760">Средне</button><button data-w="940">Широко</button></div>
+    <div class="prow"><span>Размер</span><button id="rMinus">A−</button><button id="rPlus">A+</button></div>
+    <div class="prow"><span>Озвучка</span><button id="rRate">Скорость 1×</button></div>
   </div>
   <div id="rBody"></div>
 </div>
@@ -246,6 +284,7 @@ const curLang = () => LANGS.find(l => l.code && l.code===$("lang").value) || nul
 const curGenre = () => GENRES.find(g => g.id===$("genre").value) || null;
 
 /* ---------- мапперы источников ---------- */
+const iaDownloads=id=>[{label:"📂 Все форматы (PDF, EPUB, TXT…)",url:`https://archive.org/download/${enc(id)}/`},{label:"📕 PDF (если есть)",url:`https://archive.org/download/${enc(id)}/${enc(id)}.pdf`}];
 function gutToItem(b) {
   const f=b.formats||{}, au=b.authors||[];
   const shelves=(b.bookshelves||[]).map(s=>s.replace(/^Category:\s*/,"")).filter(s=>!/browsing|best books/i.test(s));
@@ -256,21 +295,25 @@ function gutToItem(b) {
     url:`https://www.gutenberg.org/ebooks/${b.id}`, download:f["application/epub+zip"]||"", cover:f["image/jpeg"]||"",
     source:"Project Gutenberg", genres, topic:genres[0]||"", lang:(b.languages||[])[0]||"",
     year:au[0]?.death_year||null, yearApprox:true,
+    downloads:[["📘 EPUB",f["application/epub+zip"]],["📱 Kindle (MOBI)",f["application/x-mobipocket-ebook"]],["📄 Текст (TXT)",txt],["🌐 HTML",f["text/html"]]].filter(x=>x[1]).map(([label,url])=>({label,url})),
     reader:{type:"gutenberg",id:b.id,text:txt,html:f["text/html"]} };
 }
 const olToItem = d => ({ title:d.title, author:(d.author_name||[]).join(", "), authorRaw:(d.author_name||[])[0]||"",
   url:"https://openlibrary.org"+d.key, cover:d.cover_i?`https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg?default=false`:"",
   source:"Open Library", genres:(d.subject||[]).slice(0,4), topic:(d.subject||[])[0]||"", lang:"", year:d.first_publish_year||null,
+  downloads:(d.ia&&d.ia[0])?iaDownloads(d.ia[0]):[],
   reader:(d.ia&&d.ia[0])?{type:"ia",id:d.ia[0]}:null });
 const iaToItem = (d,src="Internet Archive") => { const c=Array.isArray(d.creator)?d.creator:(d.creator?[d.creator]:[]);
   return { title:Array.isArray(d.title)?d.title[0]:(d.title||d.identifier), author:c.join(", "), authorRaw:c[0]||"", url:`https://archive.org/details/${d.identifier}`,
   cover:`https://archive.org/services/img/${d.identifier}`, source:src, genres:[], topic:"", lang:"", year:parseInt(d.year)||null,
-  reader:{type:"ia",id:d.identifier} }; };
+  downloads:iaDownloads(d.identifier), reader:{type:"ia",id:d.identifier} }; };
 const gbToItem = it => { const v=it.volumeInfo||{};
   return { title:v.title||"—", author:(v.authors||[]).join(", "), authorRaw:(v.authors||[])[0]||"",
   url:v.infoLink||"https://books.google.com", cover:(v.imageLinks?.thumbnail||"").replace("http://","https://"),
   source:"Google Books", genres:(v.categories||[]).slice(0,3), topic:(v.categories||[])[0]||"", lang:v.language||"",
-  year:parseInt((v.publishedDate||"").slice(0,4))||null, reader:{type:"google",id:it.id} }; };
+  year:parseInt((v.publishedDate||"").slice(0,4))||null,
+  downloads:[it.accessInfo?.epub?.downloadLink&&{label:"📘 EPUB",url:it.accessInfo.epub.downloadLink},it.accessInfo?.pdf?.downloadLink&&{label:"📕 PDF",url:it.accessInfo.pdf.downloadLink}].filter(Boolean),
+  reader:{type:"google",id:it.id} }; };
 const wikiToItem = (b,domain,label) => ({ title:b.title, author:"", authorRaw:"", url:`https://${domain}/wiki/`+enc(b.title.replace(/ /g,"_")),
   cover:"", source:label, genres:[], topic:"", lang:domain.split(".")[0], year:null, reader:{type:"wiki",domain,title:b.title} });
 
@@ -352,15 +395,29 @@ function bookCard(b, i=0) {
   if (b.reader) { const r=el("button","read","📖 Читать"); r.onclick=e=>{ e.preventDefault(); e.stopPropagation(); openReader(b); }; info.append(r); }
   a.append(coverEl(b),mini,info); return a;
 }
+function downloadMenu(b){
+  const list=b.downloads||[]; if(!list.length) return null;
+  const det=el("details","dl"); det.append(el("summary","btn","⬇ Скачать")); const m=el("div","dlmenu");
+  list.forEach(x=>{ const a=el("a","",x.label); a.href=safeUrl(x.url); a.target="_blank"; a.rel="noopener"; m.append(a); });
+  det.append(m); return det;
+}
+async function loadRating(b, host){
+  try {
+    const p=new URLSearchParams({title:b.title,limit:3,fields:"title,author_name,ratings_average,ratings_count"}); if(b.authorRaw) p.set("author",b.authorRaw);
+    const d=await getJson("https://openlibrary.org/search.json?"+p); const docs=d.docs||[];
+    const doc=docs.find(x=>x.ratings_average&&norm(x.title)===norm(b.title))||docs.find(x=>x.ratings_average);
+    if(doc&&doc.ratings_count>=3) host.append(el("span","tag",`⭐ ${doc.ratings_average.toFixed(1)} · ${doc.ratings_count} оценок`));
+  } catch(e) {}
+}
 function featureCard(b, label) {
   const f=el("div","feature"); f.append(el("div","ribbon",label));
   const cw=el("div"); cw.append(coverEl(b));
   const d=el("div"); d.append(el("h3","",b.title)); if(b.author) d.append(el("div","au",b.author));
-  const tags=el("div","tags"); tags.append(el("span","tag",b.source+((b.year&&!b.yearApprox)?" · "+b.year:""))); (b.genres||[]).slice(0,3).forEach(g=>tags.append(el("span","tag",g))); d.append(tags);
+  const tags=el("div","tags"); tags.append(el("span","tag",b.source+((b.year&&!b.yearApprox)?" · "+b.year:""))); (b.genres||[]).slice(0,3).forEach(g=>tags.append(el("span","tag",g))); d.append(tags); loadRating(b,tags);
   const acts=el("div","acts");
   if (b.reader) { const r=el("button","btn primary","📖 Читать онлайн"); r.onclick=()=>openReader(b); acts.append(r); }
   const o=el("a","btn","Открыть источник ↗"); o.href=safeUrl(b.url); o.target="_blank"; o.rel="noopener"; acts.append(o);
-  if (b.download) { const dl=el("a","btn","⬇ EPUB"); dl.href=safeUrl(b.download); dl.target="_blank"; dl.rel="noopener"; acts.append(dl); }
+  const dm=downloadMenu(b); if(dm) acts.append(dm);
   const fv=el("button","btn"+(isFav(b)?" on":""),"♥ В избранное"); fv.onclick=()=>{ toggleFav(b); fv.classList.toggle("on"); }; acts.append(fv);
   const sh=el("button","btn","🔗 Поделиться"); sh.onclick=()=>shareBook(b); acts.append(sh);
   d.append(acts); f.append(cw,d); return f;
@@ -369,11 +426,17 @@ const skeletonRow=n=>{ const r=el("div","row"); for(let i=0;i<n;i++) r.append(el
 
 /* ---------- вид и состояние ---------- */
 let view="home", prevView="home", all=[], seen=new Set(), hero=null, heroShown="", filter="all", onlyRead=false;
+let workInfo=null, workNote=false;
 let searchId=0, pending=0, fails=0, authorInfo=null, similarFor="", simId=0, renderCount=0, restLimit=24, authLimit=18, curQ="", ctx=null, rt=null;
 function setView(v){ view=v; $("home").hidden=v!=="home"; $("results").hidden=v!=="results"; $("favs").hidden=v!=="favs"; }
 const scheduleRender=()=>{ if(rt) return; rt=setTimeout(()=>{ rt=null; renderAll(); },150); };
 
 function matchScore(b,q){
+  let s=matchScore1(b,q);
+  if (workInfo&&!authorInfo) [workInfo.en,workInfo.ru].forEach(l=>{ if(l) s=Math.max(s,matchScore1(b,l)); });
+  return s;
+}
+function matchScore1(b,q){
   const nq=norm(q); if(!nq) return 0; const nt=norm(b.title); let s=0;
   if(nt===nq) s=100; else if(nt.startsWith(nq)) s=80; else if(nt.includes(nq)) s=60; else if(nt.length>3&&nq.includes(nt)) s=50;
   else { const w=nq.split(" ").filter(x=>x.length>2); const na=norm(b.author);
@@ -398,6 +461,59 @@ const eraOk=b=>{ const e=$("era").value; if(!e||!b.year||b.yearApprox) return tr
 function uniqBest(list){
   const m=new Map(); list.forEach(b=>{ const k=norm(b.title)+"|"+norm(b.authorRaw||"").split(" ").pop(); const c=m.get(k); if(!c||rank(b)>rank(c)) m.set(k,b); });
   return [...m.values()].sort((x,y)=>rank(y)-rank(x));
+}
+
+/* Очистка голосовых и «разговорных» запросов: «найди книгу про ...» */
+const LEAD=new Set("книга книгу книги найди найти найдите покажи покажите хочу хотим ищу искать мне нам пожалуйста про о об рассказ роман повесть сказка сказку произведение book find show please about story novel i want read search for me".split(" "));
+const CMD=new Set("найди найти найдите покажи покажите хочу хотим ищу искать пожалуйста find show please search".split(" "));
+const STOP=new Set([...LEAD,..."и а в на с по что это эту этот где есть автор автора the a an by of and to".split(" ")]);
+function leadClean(q){
+  const w=q.replace(/[,.!?;:«»"“”]/g," ").trim().split(/\s+/).filter(Boolean);
+  if (w.length>=4 || (w.length>1 && CMD.has(norm(w[0])))) {
+    let removed=0;
+    while (w.length>1 && (LEAD.has(norm(w[0])) || (removed>0 && ["a","an","the"].includes(norm(w[0]))))) { w.shift(); removed++; }
+  }
+  return w.join(" ");
+}
+const WORK_RE=/^(?:\d{4}\s+|[\p{L}\-]+\s+){0,3}(book|novel|novella|short story|fairy tale|fable|poem|play|tragedy|comedy|children's|picture book|книга|роман|повесть|рассказ|сказка|поэма|пьеса|трагедия|комедия|басня)(?![\p{L}])/iu;
+const isWorkDesc=d=>WORK_RE.test(d||"");
+async function resolveWork(q){
+  if(q.length<3) return null;
+  const lang=/[а-яё]/i.test(q)?"ru":"en";
+  const r=await getJson(`https://www.wikidata.org/w/api.php?action=wbsearchentities&search=${enc(q)}&language=${lang}&uselang=${lang}&type=item&limit=5&format=json&origin=*`);
+  const hit=(r.search||[]).find(x=>isWorkDesc(x.description)); if(!hit) return null;
+  const e=await getJson(`https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${hit.id}&props=labels&languages=en|ru&format=json&origin=*`);
+  const ent=e.entities?.[hit.id]||{}; const en=ent.labels?.en?.value||"", ru=ent.labels?.ru?.value||"";
+  return {id:hit.id,label:(lang==="ru"&&ru)?ru:(en||ru||hit.label),en,ru,desc:hit.description||""};
+}
+function fetchWorkExtras(info){
+  const c=ctx; if(!c||c.id!==searchId) return; const lg=curLang(), era=$("era").value;
+  [...new Set([info.en,info.ru].filter(Boolean))].filter(l=>norm(l)!==norm(curQ)).slice(0,2).forEach((l,i)=>{
+    c.track(gutFetch({search:l},lg,era)); c.track(olFetch(l,lg,era)); c.track(gbFetch(`intitle:"${l.replace(/"/g,"")}"`,lg,10));
+    if(i===0) c.track(iaFetch(`"${l.replace(/"/g,"")}"`,lg,era,""));
+  });
+}
+function workNoteCard(){
+  const w=workInfo, d=el("div","note worknote"); const b=el("b","",`«${w.label}»`);
+  d.append(b, document.createTextNode((w.desc?` — ${w.desc}. `:". ")+"В свободном доступе этой книги не нашлось: скорее всего, она защищена авторским правом. Её можно взять в библиотеке или купить."));
+  const acts=el("div","acts");
+  [["🏛️ Найти в библиотеках (WorldCat)",`https://search.worldcat.org/search?q=${enc(w.label)}`],["📚 Open Library (электронная аренда)",`https://openlibrary.org/search?q=${enc(w.label)}`]].forEach(([t,u])=>{
+    const a=el("a","btn",t); a.href=u; a.target="_blank"; a.rel="noopener"; acts.append(a); });
+  d.append(acts); return d;
+}
+
+/* ---------- голосовой поиск ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition; const PH="Название, автор или о чём книга…";
+let rec=null, listening=false;
+const recLang=()=>{ const l=curLang(); return l?({ru:"ru-RU",en:"en-US",de:"de-DE",fr:"fr-FR",es:"es-ES"})[l.code]:"ru-RU"; };
+function toggleVoice(){
+  if (listening) { rec&&rec.stop(); return; }
+  rec=new SR(); rec.lang=recLang(); rec.interimResults=true; rec.continuous=false; let finalText="";
+  rec.onstart=()=>{ listening=true; $("mic").classList.add("on"); $("q").placeholder="Слушаю… говорите"; };
+  rec.onresult=e=>{ let t=""; for(let i=0;i<e.results.length;i++) t+=e.results[i][0].transcript; $("q").value=t; if(e.results[e.results.length-1].isFinal) finalText=t; };
+  rec.onerror=e=>{ const m={"not-allowed":"Разрешите доступ к микрофону в браузере","service-not-allowed":"Голосовой ввод недоступен в этом браузере","no-speech":"Не расслышал. Нажмите 🎤 и повторите","audio-capture":"Микрофон не найден","network":"Нет связи с сервисом распознавания"}; toast(m[e.error]||"Не удалось распознать речь"); };
+  rec.onend=()=>{ listening=false; $("mic").classList.remove("on"); $("q").placeholder=PH; if(finalText) search(finalText); };
+  try { rec.start(); } catch(e) {}
 }
 
 /* Определяем, не автора ли ищет человек (Wikidata понимает кириллицу и разные написания) */
@@ -432,25 +548,33 @@ function fetchAuthorWorks(info){
 }
 
 async function search(q) {
-  q=(q||"").trim(); $("q").value=q;
+  q=leadClean((q||"").trim()); $("q").value=q;
   const lg=curLang(), gn=curGenre(), era=$("era").value;
   if (!q && !gn) { toast("Введите название, автора или выберите жанр"); return; }
   const id=++searchId; curQ=q; setView("results");
-  all=[]; seen=new Set(); hero=null; heroShown=""; authorInfo=null; similarFor=""; simId++; renderCount=0; restLimit=24; authLimit=18; filter="all"; pending=0; fails=0;
+  all=[]; seen=new Set(); hero=null; heroShown=""; authorInfo=null; workInfo=null; workNote=false; similarFor=""; simId++; renderCount=0; restLimit=24; authLimit=18; filter="all"; pending=0; fails=0;
   buildShell(); $("go").disabled=true; $("go").textContent="Ищу…";
   const add=items=>{ if(id!==searchId) return; items.forEach(b=>{ if(!seen.has(b.url)){ seen.add(b.url); all.push(b); } }); };
   const dec=()=>{ if(id!==searchId) return; pending--; if(pending<=0) finalize(id); else scheduleRender(); };
   const track=p=>{ pending++; p.then(add).catch(()=>{ fails++; }).finally(dec); };
-  ctx={id,track};
+  ctx={id,track,relaxed:false};
   buildSources(q,{lang:lg,genre:gn,era}).forEach(s=>track(s.run()));
   if (q) { pending++; resolveAuthor(q).then(info=>{ if(id!==searchId||!info) return; authorInfo=info; hero=null; fetchAuthorWorks(info); }).catch(()=>{}).finally(dec); }
+  if (q) { pending++; resolveWork(q).then(info=>{ if(id!==searchId||!info||authorInfo) return; workInfo=info; fetchWorkExtras(info); }).catch(()=>{}).finally(dec); }
   window.scrollTo({top:260,behavior:"smooth"});
 }
 function finalize(id){
   if(id!==searchId) return;
   $("go").disabled=false; $("go").textContent="Найти книгу";
+  if (!ctx.relaxed && all.length<4 && !authorInfo) {
+    const tk=norm(curQ).split(" ").filter(x=>x.length>2&&!STOP.has(x));
+    if (tk.length>=2) { ctx.relaxed=true; const lg=curLang(), era=$("era").value;
+      ctx.track(olFetch(tk.join(" OR "),lg,era)); ctx.track(iaFetch(tk.join(" OR "),lg,era,"")); ctx.track(gbFetch(tk.join(" "),lg));
+      ctx.track(wikiFetch(`${lg?lg.code:"ru"}.wikisource.org`,tk.join(" "),"Викитека")); return; }
+  }
   if (!authorInfo) { const inf=!pickHero(all,curQ,60)?inferAuthor(all,curQ):null; if(inf){ authorInfo=inf; hero=null; fetchAuthorWorks(inf); } }
   if (!authorInfo) { const h=pickHero(all,curQ,40); if(h) hero=h; }
+  workNote=!!(workInfo&&!authorInfo&&!hero);
   renderAll(true);
 }
 
@@ -468,6 +592,7 @@ function renderAll(final){
   if (!all.length) {
     if (pending>0) return;
     $("restBox").replaceChildren(); $("authorBox").replaceChildren(); $("heroBox").replaceChildren(); $("similarBox").replaceChildren();
+    if (workNote&&!authorInfo) { $("heroBox").replaceChildren(workNoteCard()); st.textContent=""; return; }
     st.replaceChildren(el("div","note", fails>=3?"Не удалось подключиться к библиотекам. Проверьте интернет и откройте сайт в обычном браузере (не во встроенном просмотре файла).":"Ничего не нашлось. Попробуйте другое написание, автора, язык, жанр или эпоху."));
     return;
   }
@@ -488,7 +613,7 @@ function renderAuthor(){
 }
 function renderHero(){
   const hb=$("heroBox");
-  if(!hero){ hb.replaceChildren(); heroShown=""; if(authorInfo){ simId++; $("similarBox").replaceChildren(); } return; }
+  if(!hero){ heroShown=""; if(workNote&&!authorInfo) hb.replaceChildren(workNoteCard()); else hb.replaceChildren(); if(authorInfo){ simId++; $("similarBox").replaceChildren(); } return; }
   if(heroShown!==hero.url){ hb.replaceChildren(featureCard(hero,"🔎 Вы искали")); heroShown=hero.url;
     if(similarFor!==hero.url){ similarFor=hero.url; loadSimilar(hero); } }
 }
@@ -535,15 +660,79 @@ async function loadSimilar(h) {
 }
 
 /* ---------- читалка ---------- */
-let readerItem=null, rfs=19;
+const lsGet=(k,d)=>{ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } };
+const lsSet=(k,v)=>{ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} };
+let readerItem=null, paras=[], speakEl=null, speaking=false, ttsIdx=0, ttsGen=0;
+let rs=Object.assign({theme:"light",ff:"serif",w:760,fs:19,rate:1},lsGet("mb_reader",{}));
+let prog=lsGet("mb_prog",{});
+const THEMES={light:["#ffffff","#222222"],sepia:["#f4ecd8","#433422"],dark:["#16130f","#d8cfbf"]};
+function applyReader(){
+  const r=$("reader"), t=THEMES[rs.theme]||THEMES.light;
+  r.style.setProperty("--rbg",t[0]); r.style.setProperty("--rfg",t[1]);
+  r.style.setProperty("--rff",rs.ff==="sans"?"system-ui,-apple-system,'Segoe UI',Roboto,sans-serif":"Georgia,'Times New Roman',serif");
+  r.style.setProperty("--rw",rs.w+"px"); r.style.setProperty("--rfs",rs.fs+"px");
+  document.querySelectorAll("#rPanel [data-th]").forEach(b=>b.classList.toggle("on",b.dataset.th===rs.theme));
+  document.querySelectorAll("#rPanel [data-ff]").forEach(b=>b.classList.toggle("on",b.dataset.ff===rs.ff));
+  document.querySelectorAll("#rPanel [data-w]").forEach(b=>b.classList.toggle("on",+b.dataset.w===rs.w));
+  $("rRate").textContent="Скорость "+rs.rate+"×"; lsSet("mb_reader",rs);
+}
 function frame(src){ const f=document.createElement("iframe"); f.src=src; f.allowFullscreen=true; return f; }
-function setFs(){ $("rBody").style.setProperty("--rfs",rfs+"px"); }
+const slim=b=>({title:b.title,author:b.author,authorRaw:b.authorRaw,url:b.url,cover:b.cover,source:b.source,reader:b.reader,genres:b.genres,year:b.year,yearApprox:b.yearApprox,downloads:b.downloads});
+function saveProg(p){
+  if(!readerItem) return; const o=prog[readerItem.url]||{};
+  prog[readerItem.url]={item:slim(readerItem),p:(p===undefined?(o.p||0):p),n:paras.length||o.n||0,ts:Date.now(),mark:o.mark};
+  const ks=Object.keys(prog); if(ks.length>30) ks.sort((x,y)=>prog[x].ts-prog[y].ts).slice(0,ks.length-30).forEach(k=>delete prog[k]);
+  lsSet("mb_prog",prog);
+}
+function curPara(){
+  if(!paras.length) return 0; const top=$("rBody").getBoundingClientRect().top; let lo=0,hi=paras.length-1;
+  while(lo<hi){ const mid=(lo+hi)>>1; if(paras[mid].getBoundingClientRect().top<top-4) lo=mid+1; else hi=mid; }
+  return lo;
+}
+const goPara=i=>{ if(paras[i]) paras[i].scrollIntoView({block:"start"}); };
+function setMark(){
+  if(!paras.length||!readerItem){ toast("Закладки работают для книг в текстовом режиме"); return; }
+  const p=curPara(); saveProg(p); prog[readerItem.url].mark=p; lsSet("mb_prog",prog); $("rGo").hidden=false; toast("🔖 Закладка поставлена");
+}
+function afterText(){
+  const sp=prog[readerItem.url];
+  if(sp&&sp.p>0&&paras.length>sp.p){ goPara(sp.p); toast("Продолжаем с места, где вы остановились"); }
+}
+
+/* озвучка */
+function chunkText(t){ const parts=t.match(/[^.!?…]+[.!?…]*\s*/g)||[t]; const out=[];
+  parts.forEach(s=>{ s=s.trim(); while(s.length>220){ let c=s.lastIndexOf(" ",220); if(c<80) c=220; out.push(s.slice(0,c)); s=s.slice(c).trim(); } if(s) out.push(s); }); return out; }
+const ttsLang=t=>((t.match(/[а-яё]/gi)||[]).length>t.length*0.3)?"ru-RU":"en-US";
+function pickVoice(lang){ const v=speechSynthesis.getVoices(); return v.find(x=>x.lang===lang)||v.find(x=>x.lang.slice(0,2)===lang.slice(0,2))||null; }
+function hl(p){ if(speakEl) speakEl.classList.remove("speak"); speakEl=p||null; if(p) p.classList.add("speak"); }
+function speakPara(i,gen){
+  if(gen!==ttsGen) return; if(i>=paras.length){ stopTTS(); return; }
+  ttsIdx=i; const p=paras[i]; const parts=chunkText((p.textContent||"").trim());
+  if(!parts.length){ speakPara(i+1,gen); return; }
+  hl(p); p.scrollIntoView({block:"center",behavior:"smooth"}); let k=0;
+  const next=()=>{
+    if(gen!==ttsGen) return; if(k>=parts.length){ saveProg(i+1); speakPara(i+1,gen); return; }
+    const txt=parts[k++], u=new SpeechSynthesisUtterance(txt), lang=ttsLang(txt); u.lang=lang; const v=pickVoice(lang); if(v) u.voice=v; u.rate=rs.rate;
+    u.onend=next; u.onerror=()=>{ if(gen===ttsGen) stopTTS(); }; speechSynthesis.speak(u);
+  };
+  next();
+}
+function startTTS(from){
+  if(!("speechSynthesis" in window)){ toast("Озвучка не поддерживается в этом браузере"); return; }
+  if(!paras.length){ toast("Озвучка доступна для книг, которые открываются как текст"); return; }
+  speechSynthesis.cancel(); const gen=++ttsGen; speaking=true; $("rListen").classList.add("on"); $("rListen").textContent="⏹";
+  speakPara(from===undefined?curPara():from,gen);
+}
+function stopTTS(){ ttsGen++; speaking=false; try{ speechSynthesis.cancel(); }catch(e){} hl(null); $("rListen").classList.remove("on"); $("rListen").textContent="🔊"; }
+
 async function openReader(b) {
-  const r=b.reader; if(!r) return; readerItem=b;
+  const r=b.reader; if(!r) return; stopTTS(); readerItem=b; paras=[];
   $("rTitle").textContent=b.title; $("rOpen").href=safeUrl(b.url);
+  $("rDl").replaceChildren(); const dm=downloadMenu(b); if(dm) $("rDl").append(dm);
+  $("rPanel").hidden=true; $("rGo").hidden=typeof prog[b.url]?.mark!=="number";
   const body=$("rBody"); body.replaceChildren(el("div","rtext",""));
   body.firstChild.append(el("p","","Загружаю книгу…"));
-  $("reader").classList.add("open"); document.body.style.overflow="hidden"; setFs();
+  $("reader").classList.add("open"); document.body.style.overflow="hidden"; applyReader();
   try {
     if (r.type==="ia") body.replaceChildren(frame(`https://archive.org/embed/${enc(r.id)}`));
     else if (r.type==="google") body.replaceChildren(frame(`https://books.google.com/books?id=${enc(r.id)}&output=embed`));
@@ -557,22 +746,39 @@ async function openReader(b) {
         if(/^https?:/i.test(h)){ a.href=h; a.target="_blank"; a.rel="noopener"; } else a.removeAttribute("href"); });
       doc.querySelectorAll("img").forEach(i=>{ const s=i.getAttribute("src")||""; if(s.startsWith("//")) i.src="https:"+s; i.removeAttribute("srcset"); });
       const div=el("div","rtext rhtml"); div.append(...doc.body.childNodes); body.replaceChildren(div);
+      paras=[...div.querySelectorAll("p")]; afterText();
     } else if (r.type==="gutenberg") {
       try {
         const res=await fetch(r.text||`https://www.gutenberg.org/cache/epub/${r.id}/pg${r.id}.txt`); if(!res.ok) throw new Error(res.status);
         let t=await res.text();
-        const s=t.search(/\*\*\* ?START OF[^\n]*\n/); if(s>=0) t=t.slice(t.indexOf("\n",s)+1);
-        const e=t.search(/\*\*\* ?END OF/); if(e>=0) t=t.slice(0,e);
+        const s0=t.search(/\*\*\* ?START OF[^\n]*\n/); if(s0>=0) t=t.slice(t.indexOf("\n",s0)+1);
+        const e0=t.search(/\*\*\* ?END OF/); if(e0>=0) t=t.slice(0,e0);
         const div=el("div","rtext"); const frag=document.createDocumentFragment();
         t.split(/\r?\n\s*\r?\n/).forEach(p=>{ p=p.replace(/\s*\r?\n\s*/g," ").trim(); if(p) frag.append(el("p","",p)); });
-        div.append(frag); body.replaceChildren(div);
+        div.append(frag); body.replaceChildren(div); paras=[...div.children]; afterText();
       } catch(e) { body.replaceChildren(frame(r.html||`https://www.gutenberg.org/cache/epub/${r.id}/pg${r.id}-images.html`)); }
     }
   } catch(e) {
     const d=el("div","rtext"); d.append(el("p","","Не удалось открыть книгу внутри сайта. Нажмите «Источник ↗», чтобы прочитать её на сайте библиотеки.")); body.replaceChildren(d);
   }
+  saveProg();
 }
-function closeReader(){ $("reader").classList.remove("open"); document.body.style.overflow=""; $("rBody").replaceChildren(); }
+function closeReader(){
+  if(readerItem&&paras.length) saveProg(curPara());
+  stopTTS(); $("reader").classList.remove("open"); document.body.style.overflow=""; $("rBody").replaceChildren(); paras=[]; readerItem=null; renderCont();
+}
+let scrollT=null;
+$("rBody").addEventListener("scroll",()=>{ clearTimeout(scrollT); scrollT=setTimeout(()=>{ if(paras.length&&readerItem&&!speaking) saveProg(curPara()); },500); });
+$("rSet").addEventListener("click",()=>{ $("rPanel").hidden=!$("rPanel").hidden; });
+document.querySelectorAll("#rPanel [data-th]").forEach(b=>b.addEventListener("click",()=>{ rs.theme=b.dataset.th; applyReader(); }));
+document.querySelectorAll("#rPanel [data-ff]").forEach(b=>b.addEventListener("click",()=>{ rs.ff=b.dataset.ff; applyReader(); }));
+document.querySelectorAll("#rPanel [data-w]").forEach(b=>b.addEventListener("click",()=>{ rs.w=+b.dataset.w; applyReader(); }));
+$("rMinus").addEventListener("click",()=>{ rs.fs=Math.max(13,rs.fs-2); applyReader(); });
+$("rPlus").addEventListener("click",()=>{ rs.fs=Math.min(34,rs.fs+2); applyReader(); });
+$("rRate").addEventListener("click",()=>{ const R=[0.8,1,1.25,1.5,2]; rs.rate=R[(R.indexOf(rs.rate)+1)%R.length]||1; applyReader(); if(speaking) startTTS(ttsIdx); });
+$("rListen").addEventListener("click",()=>{ if(speaking) stopTTS(); else startTTS(); });
+$("rMark").addEventListener("click",setMark);
+$("rGo").addEventListener("click",()=>{ const m=prog[readerItem?.url]?.mark; if(typeof m==="number") goPara(m); });
 
 /* ---------- главная: книга дня и жанры ---------- */
 const DAY_IDS=[1342,84,11,345,2701,2554,2600,1399,1661,2638,1081,1400,43,35,1184,174,768,1260,120,28054];
@@ -580,6 +786,37 @@ async function loadDay() {
   const box=$("dayBox"); const day=Math.floor((Date.now()-new Date().getTimezoneOffset()*60000)/86400000)%DAY_IDS.length;
   try { const b=gutToItem(await getJson(`https://gutendex.com/books/${DAY_IDS[day]}`)); box.replaceChildren(featureCard(b,"✨ Книга дня")); }
   catch(e) { box.replaceChildren(); }
+}
+const COLLECTIONS=[
+  {t:"🕵️ Детектив на вечер",run:()=>gutFetch({topic:"detective"},null,"",12)},
+  {t:"🚀 Фантастика, с которой всё началось",run:()=>gutFetch({topic:"science fiction"},null,"",12)},
+  {t:"🇷🇺 Русская классика",run:()=>Promise.all(["Dostoyevsky","Chekhov","Tolstoy","Turgenev"].map(n=>gutFetch({search:n},null,"",6))).then(a=>a.flat())},
+  {t:"💘 Романтические истории",run:()=>gutFetch({topic:"love stories"},null,"",12)},
+  {t:"🧸 Сказки и детям",run:()=>gutFetch({topic:"children"},null,"",12)},
+  {t:"👻 Страшные истории",run:()=>gutFetch({topic:"horror"},null,"",12)},
+  {t:"🧭 Приключения",run:()=>gutFetch({topic:"adventure"},null,"",12)},
+  {t:"🧠 Мысли великих",run:()=>gutFetch({topic:"philosophy"},null,"",12)},
+  {t:"🆕 Современные открытые книги",run:()=>iaFetch("",null,"modern","","licenseurl:(*creativecommons*)","Internet Archive (CC)",12)}];
+function loadWeek(){
+  const box=$("weekBox"), wk=Math.floor(Date.now()/604800000);
+  [0,1,2].map(i=>COLLECTIONS[(wk*3+i)%COLLECTIONS.length]).forEach(c=>{
+    const sec=el("div"), h=el("h2","",c.t+" "); h.append(el("small","","подборка недели")); const sk=skeletonRow(6); sec.append(h,sk); box.append(sec);
+    c.run().then(items=>{ const u=new Set(); items=items.filter(b=>!u.has(b.url)&&u.add(b.url)).slice(0,14); if(!items.length) throw new Error("empty");
+      const r=el("div","row"); items.forEach((b,i)=>r.append(bookCard(b,i))); sk.replaceWith(r); }).catch(()=>sec.remove());
+  });
+}
+async function loadPop(){
+  const box=$("popBox"), h=el("h2","","🔥 Популярное сейчас "); h.append(el("small","","по скачиваниям Project Gutenberg")); const sk=skeletonRow(6); box.append(h,sk);
+  try { const items=await gutFetch({},null,"",14); const r=el("div","row"); items.forEach((b,i)=>r.append(bookCard(b,i))); sk.replaceWith(r); }
+  catch(e) { box.replaceChildren(); }
+}
+function renderCont(){
+  const box=$("contBox"); if(!box) return; box.replaceChildren();
+  const items=Object.values(prog||{}).sort((a,b)=>b.ts-a.ts).slice(0,8); if(!items.length) return;
+  box.append(el("h2","","📖 Продолжить чтение")); const r=el("div","row");
+  items.forEach((x,i)=>{ const c=bookCard(x.item,i);
+    if(x.n>0) c.querySelector(".info").append(el("div","a",`Прочитано ${Math.min(100,Math.round(x.p/x.n*100))}%`)); r.append(c); });
+  box.append(r);
 }
 function buildTiles() {
   GENRES.forEach((g,i)=>{ const t=el("button","tile"); t.style.background=`linear-gradient(135deg,hsl(${(i*30)%360} 60% 50%),hsl(${(i*30+40)%360} 65% 36%))`;
@@ -596,9 +833,10 @@ GENRES.forEach(g=>{ const o=el("option","",`${g.icon} ${g.label}`); o.value=g.id
 $("boostyTop").href=SUPPORT_URL; $("boostyBottom").href=SUPPORT_URL; $("chanBanner").href=CHANNEL_URL;
 
 $("go").addEventListener("click",()=>search($("q").value));
+if (SR) $("mic").addEventListener("click",toggleVoice); else $("mic").hidden=true;
 $("q").addEventListener("keydown",e=>{ if(e.key==="Enter") search($("q").value); });
 ["lang","genre","era"].forEach(id=>$(id).addEventListener("change",()=>{ if($("q").value.trim()||curGenre()) search($("q").value); }));
-$("logo").addEventListener("click",()=>{ $("q").value=""; $("lang").value=""; $("genre").value=""; $("era").value=""; setView("home"); window.scrollTo({top:0,behavior:"smooth"}); });
+$("logo").addEventListener("click",()=>{ $("q").value=""; $("lang").value=""; $("genre").value=""; $("era").value=""; setView("home"); renderCont(); window.scrollTo({top:0,behavior:"smooth"}); });
 $("favBtn").addEventListener("click",()=>{
   if (view==="favs") { setView(prevView); return; }
   prevView=view; setView("favs"); const f=$("favs"); f.replaceChildren(el("h2","","❤ Избранное"));
@@ -610,14 +848,12 @@ $("themeBtn").addEventListener("click",()=>{ const t=document.documentElement.da
   document.documentElement.dataset.theme=t; try{ localStorage.setItem("mb_theme",t); }catch(e){} });
 $("rClose").addEventListener("click",closeReader);
 document.addEventListener("keydown",e=>{ if(e.key==="Escape") closeReader(); });
-$("rMinus").addEventListener("click",()=>{ rfs=Math.max(13,rfs-2); setFs(); });
-$("rPlus").addEventListener("click",()=>{ rfs=Math.min(34,rfs+2); setFs(); });
 $("rShare").addEventListener("click",()=>readerItem&&shareBook(readerItem));
 
 let theme=null; try{ theme=localStorage.getItem("mb_theme"); }catch(e){}
 document.documentElement.dataset.theme=theme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
 $("favCount").textContent=favs.length;
-buildTiles(); loadDay();
+buildTiles(); loadDay(); loadPop(); loadWeek(); renderCont(); applyReader();
 const initQ=new URLSearchParams(location.search).get("q"); if(initQ) search(initQ);
 </script>
 </body>
